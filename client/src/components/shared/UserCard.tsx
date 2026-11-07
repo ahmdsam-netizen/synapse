@@ -57,6 +57,7 @@ export function UserCard({
       queryClient.invalidateQueries({ queryKey: ['connections'] });
       queryClient.invalidateQueries({ queryKey: ['connections', 'pending'] });
       queryClient.invalidateQueries({ queryKey: ['connections', 'second-degree'] });
+      queryClient.invalidateQueries({ queryKey: ['recommendations'] });
       toast.success('Connection request sent!');
       if (onConnect) onConnect(user.id || profileId);
     } catch (error) {

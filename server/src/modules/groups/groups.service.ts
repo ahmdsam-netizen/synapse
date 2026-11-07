@@ -2,41 +2,10 @@ import { prisma } from '../../config/prisma.js';
 import { NotFoundError, ForbiddenError, BadRequestError, ConflictError } from '../../utils/errors.js';
 import { scheduleGroupExpiration, cancelGroupExpiration } from '../../jobs/maintenance.js';
 
-export const createGroup = async (userId: string, _collegeId: string | null, data: any) => {
-  const durationDays = [1, 7, 15, 30].includes(Number(data.durationDays)) ? Number(data.durationDays) : 7;
-  const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000);
-
-  const result = await prisma.$transaction(async (tx) => {
-    const group = await tx.group.create({
-      data: {
-        name: data.name,
-        description: data.description,
-        creatorId: userId,
-        collegeId: null,
-        visibility: 'global',
-        maxMembers: data.maxMembers ? Math.min(Number(data.maxMembers), 8) : 8,
-        expiresAt,
-      },
-    });
-
-    await tx.groupMember.create({
-      data: {
-        groupId: group.id,
-        userId,
-        role: 'admin',
-      },
-    });
-
-    return {
-      ...group,
-      expiresAt: group.expiresAt,
-      expires_at: group.expiresAt,
-    };
-  });
-
-  await scheduleGroupExpiration(result.id, expiresAt);
-
-  return result;
+export const createGroup = async (_userId: string, _collegeId: string | null, _data: any) => {
+  throw new ForbiddenError(
+    'Direct SparkRoom creation is disabled. SparkRooms are automatically created when you accept a drop spark request.'
+  );
 };
 
 export const getMyGroups = async (userId: string) => {
@@ -175,17 +144,24 @@ export const updateGroup = async (groupId: string, userId: string, data: any) =>
     where: {
       groupId_userId: { groupId, userId },
     },
+    include: {
+      group: true,
+    },
   });
 
   if (!membership || membership.role !== 'admin') {
     throw new ForbiddenError('Only admins can update group');
   }
 
+  if (membership.group.isCommunity && (data.maxMembers !== undefined || data.max_members !== undefined)) {
+    throw new BadRequestError('Setting a custom member limit is not allowed for communities. The default limit is 1,000 members');
+  }
+
   const updateData: Record<string, any> = {};
   if (data.name !== undefined) updateData.name = data.name;
   if (data.description !== undefined) updateData.description = data.description;
   if (data.visibility !== undefined) updateData.visibility = 'global';
-  if (data.maxMembers !== undefined || data.max_members !== undefined) {
+  if (!membership.group.isCommunity && (data.maxMembers !== undefined || data.max_members !== undefined)) {
     updateData.maxMembers = Number(data.maxMembers ?? data.max_members);
   }
   if (data.status !== undefined) updateData.status = data.status;
@@ -253,15 +229,7 @@ export const inviteUser = async (
     throw new BadRequestError('You cannot invite yourself to a group');
   }
 
-  // 1. Verify caller is an admin
-  const inviterMember = await prisma.groupMember.findUnique({
-    where: { groupId_userId: { groupId, userId: inviterId } },
-  });
-  if (!inviterMember || inviterMember.role !== 'admin') {
-    throw new ForbiddenError('Only group admins can send invitations');
-  }
-
-  // 2. Check if group exists and is open
+  // 1. Check if group exists and is open
   const group = await prisma.group.findUnique({
     where: { id: groupId },
     include: {
@@ -273,9 +241,25 @@ export const inviteUser = async (
     throw new BadRequestError('Group is closed for new members');
   }
 
+  // SparkRooms cannot be invited to: only communities allow invitations
+  if (!group.isCommunity) {
+    throw new BadRequestError(
+      'Invitations to SparkRooms are disabled. SparkRooms can only be created and joined through drops.'
+    );
+  }
+
+  // 2. Verify caller is an admin of the community
+  const inviterMember = await prisma.groupMember.findUnique({
+    where: { groupId_userId: { groupId, userId: inviterId } },
+  });
+  if (!inviterMember || inviterMember.role !== 'admin') {
+    throw new ForbiddenError('Only community admins can send invitations');
+  }
+
   // 3. Check group member count vs maxMembers
-  if (group._count.members >= (group.maxMembers ?? 10)) {
-    throw new BadRequestError('Group has reached maximum member capacity');
+  const maxAllowed = group.maxMembers ?? (group.isCommunity ? 1000 : 10);
+  if (group._count.members >= maxAllowed) {
+    throw new BadRequestError(`${group.isCommunity ? 'Community' : 'Group'} has reached maximum member capacity`);
   }
 
   // 4. Check if invitee exists and whether open to invites
@@ -334,6 +318,8 @@ export const getMyInvites = async (userId: string) => {
     groupName: gi.group.name,
     groupDescription: gi.group.description,
     groupStatus: gi.group.status,
+    isCommunity: gi.group.isCommunity,
+    is_community: gi.group.isCommunity,
     inviterId: gi.inviterId,
     inviterName: gi.inviter.name,
     inviterAvatarUrl: gi.inviter.avatarUrl,
@@ -362,8 +348,12 @@ export const acceptInvite = async (inviteId: string, userId: string) => {
     if (group.status === 'closed') {
       throw new BadRequestError('Group is closed for new members');
     }
-    if (group._count.members >= (group.maxMembers ?? 10)) {
-      throw new BadRequestError('Group has reached maximum member capacity');
+    if (!group.isCommunity) {
+      throw new BadRequestError('SparkRooms can only be created and joined through drops.');
+    }
+    const maxAllowed = group.maxMembers ?? (group.isCommunity ? 1000 : 10);
+    if (group._count.members >= maxAllowed) {
+      throw new BadRequestError(`${group.isCommunity ? 'Community' : 'Group'} has reached maximum member capacity`);
     }
 
     await tx.groupMember.upsert({

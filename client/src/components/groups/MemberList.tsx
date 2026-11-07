@@ -24,7 +24,7 @@ export function MemberList({ members, currentUserRole, onPromote, onRemove }: Me
   if (!members || members.length === 0) {
     return (
       <div className="py-8 text-center text-sm text-gray-500">
-        No members found in this group.
+        No members found.
       </div>
     );
   }
@@ -86,7 +86,7 @@ export function MemberList({ members, currentUserRole, onPromote, onRemove }: Me
                         onClick={() => onRemove(member.id)}
                         className="block w-full px-4 py-2 text-left text-sm text-red-600 data-[focus]:bg-red-50"
                       >
-                        Remove from group
+                        Remove member
                       </button>
                     </MenuItem>
                   )}

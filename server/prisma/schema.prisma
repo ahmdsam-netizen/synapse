@@ -54,6 +54,10 @@ model User {
   groupMessages       GroupMessage[]
   drops               Drop[]
   dropVotes           DropVote[]
+  notifications       Notification[]  @relation("UserNotifications")
+  triggeredNotifications Notification[] @relation("ActorNotifications")
+  deletionProposals   CommunityDeletionProposal[] @relation("DeletionProposer")
+  deletionVotes       CommunityDeletionVote[]     @relation("AdminDeletionVotes")
 
   @@map("users")
 }
@@ -162,6 +166,9 @@ model Group {
   joinRequests JoinRequest[]
   invites     GroupInvite[]
   messages    GroupMessage[]
+  drops       Drop[]
+  notifications Notification[]
+  deletionProposals CommunityDeletionProposal[]
 
   @@map("groups")
 }
@@ -278,12 +285,15 @@ model UserBlock {
 model Drop {
   id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId    String     @map("user_id") @db.Uuid
+  groupId   String?    @map("group_id") @db.Uuid
   content   String     @db.Text
   createdAt DateTime?  @default(now()) @map("created_at") @db.Timestamp(6)
   updatedAt DateTime?  @default(now()) @map("updated_at") @db.Timestamp(6)
 
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  votes     DropVote[]
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group         Group?         @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  votes         DropVote[]
+  notifications Notification[]
 
   @@map("drops")
 }
@@ -293,6 +303,7 @@ model DropVote {
   dropId    String    @map("drop_id") @db.Uuid
   userId    String    @map("user_id") @db.Uuid
   voteType  String    @map("vote_type") @db.VarChar(10)
+  status    String    @default("pending") @db.VarChar(20)
   createdAt DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
 
   drop      Drop      @relation(fields: [dropId], references: [id], onDelete: Cascade)
@@ -300,4 +311,55 @@ model DropVote {
 
   @@unique([dropId, userId])
   @@map("drop_votes")
+}
+
+model Notification {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  actorId   String    @map("actor_id") @db.Uuid
+  type      String    @default("drop_spark") @db.VarChar(50)
+  dropId    String?   @map("drop_id") @db.Uuid
+  groupId   String?   @map("group_id") @db.Uuid
+  status    String    @default("pending") @db.VarChar(20)
+  message   String?   @db.Text
+  createdAt DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  readAt    DateTime? @map("read_at") @db.Timestamp(6)
+
+  user      User      @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  actor     User      @relation("ActorNotifications", fields: [actorId], references: [id], onDelete: Cascade)
+  drop      Drop?     @relation(fields: [dropId], references: [id], onDelete: Cascade)
+  group     Group?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, actorId, dropId, type])
+  @@map("notifications")
+}
+
+model CommunityDeletionProposal {
+  id         String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId    String                  @map("group_id") @db.Uuid
+  proposerId String                  @map("proposer_id") @db.Uuid
+  reason     String?                 @db.Text
+  status     String                  @default("pending") @db.VarChar(20)
+  createdAt  DateTime?               @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt  DateTime?               @default(now()) @map("updated_at") @db.Timestamp(6)
+
+  group      Group                   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  proposer   User                    @relation("DeletionProposer", fields: [proposerId], references: [id], onDelete: Cascade)
+  votes      CommunityDeletionVote[]
+
+  @@map("community_deletion_proposals")
+}
+
+model CommunityDeletionVote {
+  id         String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  proposalId String                    @map("proposal_id") @db.Uuid
+  adminId    String                    @map("admin_id") @db.Uuid
+  vote       String                    @default("delete") @db.VarChar(10)
+  createdAt  DateTime?                 @default(now()) @map("created_at") @db.Timestamp(6)
+
+  proposal   CommunityDeletionProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  admin      User                      @relation("AdminDeletionVotes", fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@unique([proposalId, adminId])
+  @@map("community_deletion_votes")
 }

@@ -250,7 +250,7 @@ async function seedSayem() {
       VALUES (
         'NIT Srinagar Tech Circle',
         'A community for NIT Srinagar students to share projects, find hackathon teammates, and collaborate on open-source work.',
-        $1, $2, 'global', 100, 'open', TRUE
+        $1, $2, 'global', 1000, 'open', TRUE
       )
       RETURNING id
     `, [sayemId, nitsriCollegeId]);

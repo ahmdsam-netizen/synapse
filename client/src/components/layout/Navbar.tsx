@@ -1,12 +1,23 @@
-import { useState } from 'react';
-import { NavLink, Link, useNavigate } from 'react-router-dom';
+import { useState, useMemo, useCallback } from 'react';
+import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
+import { dropsApi } from '../../api/drops';
 import { cn, getInitials } from '../../lib/utils';
+
+const normalizeSparks = (data: any): any[] => {
+  if (!data) return [];
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.data?.data)) return data.data.data;
+  if (Array.isArray(data?.data)) return data.data;
+  return [];
+};
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const handleLogout = async () => {
@@ -18,12 +29,27 @@ export default function Navbar() {
     }
   };
 
+  const { data: sparksData } = useQuery({
+    queryKey: ['drop-sparks', 'received'],
+    queryFn: async () => {
+      const res = await dropsApi.getReceivedSparks();
+      return normalizeSparks(res.data);
+    },
+    enabled: !!user,
+    staleTime: 30000,
+    refetchInterval: 15000,
+  });
+
+  const pendingSparksCount = useMemo(() => {
+    if (!sparksData) return 0;
+    return sparksData.filter((s: any) => s.status === 'pending' && s.type !== 'spark_agreed').length;
+  }, [sparksData]);
+
   const navLinks = [
     { name: 'Home', path: '/' },
     { name: 'Boards', path: '/boards' },
-    { name: 'Communities', path: '/communities' },
+    { name: 'Drop', path: '/drop' },
     { name: 'Peers', path: '/peers' },
-    { name: 'Explore', path: '/explore' },
     { name: 'Requests', path: '/requests' },
   ];
 
@@ -46,20 +72,31 @@ export default function Navbar() {
         {/* Desktop Navigation */}
         {user && (
           <nav className="hidden md:flex md:items-center md:gap-8">
-            {navLinks.map((link) => (
-              <NavLink
-                key={link.path}
-                to={link.path}
-                className={({ isActive }) =>
-                  cn(
-                    'text-sm font-medium transition-colors hover:text-primary-600',
-                    isActive ? 'border-b-2 border-primary-600 text-primary-600' : 'text-gray-600'
-                  )
-                }
-              >
-                {link.name}
-              </NavLink>
-            ))}
+            {navLinks.map((link) => {
+              const isDropLink = link.path === '/drop';
+              const isDropActive = isDropLink && (location.pathname === '/drop' || location.pathname === '/drops' || location.pathname === '/explore');
+              return (
+                <NavLink
+                  key={link.path}
+                  to={link.path}
+                  className={({ isActive }) =>
+                    cn(
+                      'relative text-sm font-medium transition-colors hover:text-primary-600',
+                      isActive || isDropActive ? 'border-b-2 border-primary-600 text-primary-600' : 'text-gray-600'
+                    )
+                  }
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>{link.name}</span>
+                    {link.name === 'Requests' && pendingSparksCount > 0 && (
+                      <span className="flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-primary-600 text-[10px] font-bold text-white">
+                        {pendingSparksCount}
+                      </span>
+                    )}
+                  </span>
+                </NavLink>
+              );
+            })}
           </nav>
         )}
 
@@ -147,21 +184,30 @@ export default function Navbar() {
           <div className="space-y-1 px-4">
             {user ? (
               <>
-                {navLinks.map((link) => (
-                  <NavLink
-                    key={link.path}
-                    to={link.path}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className={({ isActive }) =>
-                      cn(
-                        'block rounded-lg px-3 py-2 text-base font-medium transition-colors',
-                        isActive ? 'bg-primary-50 text-primary-700' : 'text-gray-900 hover:bg-gray-50'
-                      )
-                    }
-                  >
-                    {link.name}
-                  </NavLink>
-                ))}
+                {navLinks.map((link) => {
+                  const isDropLink = link.path === '/drop';
+                  const isDropActive = isDropLink && (location.pathname === '/drop' || location.pathname === '/drops' || location.pathname === '/explore');
+                  return (
+                    <NavLink
+                      key={link.path}
+                      to={link.path}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={({ isActive }) =>
+                        cn(
+                          'flex items-center justify-between rounded-lg px-3 py-2 text-base font-medium transition-colors',
+                          isActive || isDropActive ? 'bg-primary-50 text-primary-700' : 'text-gray-900 hover:bg-gray-50'
+                        )
+                      }
+                    >
+                      <span>{link.name}</span>
+                      {link.name === 'Requests' && pendingSparksCount > 0 && (
+                        <span className="flex h-5 min-w-5 px-1.5 items-center justify-center rounded-full bg-primary-600 text-xs font-bold text-white">
+                          {pendingSparksCount}
+                        </span>
+                      )}
+                    </NavLink>
+                  );
+                })}
                 <Link
                   to="/profile/me"
                   onClick={() => setIsMobileMenuOpen(false)}

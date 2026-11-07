@@ -82,7 +82,6 @@ export function getErrorMessage(err: unknown, fallback = 'Something went wrong. 
 
   if (!message || typeof message !== 'string') return fallback;
 
-  // Mask database internals, stack traces, and SQL driver messages
   const technicalKeywords = [
     'prisma',
     '$queryraw',
@@ -102,4 +101,11 @@ export function getErrorMessage(err: unknown, fallback = 'Something went wrong. 
   }
 
   return message;
+}
+
+export function normalizePaginated(resData: any): { data: any[]; nextCursor: string | null } {
+  if (Array.isArray(resData)) return { data: resData, nextCursor: null };
+  if (Array.isArray(resData?.data?.data)) return { data: resData.data.data, nextCursor: resData.data.nextCursor ?? null };
+  if (Array.isArray(resData?.data)) return { data: resData.data, nextCursor: resData.nextCursor ?? null };
+  return resData || { data: [], nextCursor: null };
 }

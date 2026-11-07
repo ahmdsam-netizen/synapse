@@ -733,7 +733,8 @@ export const approveRequest = async (requestId: string, adminId: string) => {
       where: { id: request.groupId },
       include: { _count: { select: { members: true } } },
     });
-    if (community && community.maxMembers && community._count.members >= community.maxMembers) {
+    const maxAllowed = community?.maxMembers ?? 1000;
+    if (community && community._count.members >= maxAllowed) {
       throw new BadRequestError('Community has reached its member limit');
     }
 
@@ -803,7 +804,7 @@ export const getMyRequests = async (userId: string) => {
     where: { userId },
     include: {
       posting: { select: { title: true } },
-      group: { select: { name: true } },
+      group: { select: { name: true, isCommunity: true } },
     },
     orderBy: [{ status: 'desc' }, { createdAt: 'desc' }],
   });
@@ -820,6 +821,8 @@ export const getMyRequests = async (userId: string) => {
     reviewed_at: jr.reviewedAt,
     posting_title: jr.posting?.title || null,
     group_name: jr.group.name,
+    isCommunity: jr.group.isCommunity,
+    is_community: jr.group.isCommunity,
   }));
 };
 

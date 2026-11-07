@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { Modal } from '../shared/Modal';
 import { communitiesApi } from '../../api/communities';
-import { GlobeAltIcon, UsersIcon, ShieldCheckIcon, ClockIcon, InformationCircleIcon } from '@heroicons/react/24/outline';
+import { GlobeAltIcon, UsersIcon, ShieldCheckIcon, InformationCircleIcon } from '@heroicons/react/24/outline';
 
 interface CreateCommunityModalProps {
   open: boolean;
@@ -15,18 +15,15 @@ export function CreateCommunityModal({ open, onClose, onSuccess }: CreateCommuni
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [type, setType] = useState<'permanent' | 'temporary'>('permanent');
-  const [durationDays, setDurationDays] = useState<number>(30);
-  const [maxMembers, setMaxMembers] = useState<number>(1000);
 
   const createMutation = useMutation({
     mutationFn: () =>
       communitiesApi.create({
         name: name.trim(),
         description: description.trim() || undefined,
-        type,
-        durationDays: type === 'temporary' ? durationDays : null,
-        maxMembers: Number(maxMembers) || 1000,
+        type: 'permanent',
+        durationDays: null,
+        maxMembers: 1000,
       }),
     onSuccess: (res) => {
       const commId = (res.data as any)?.id;
@@ -46,9 +43,6 @@ export function CreateCommunityModal({ open, onClose, onSuccess }: CreateCommuni
   const handleClose = () => {
     setName('');
     setDescription('');
-    setType('permanent');
-    setDurationDays(30);
-    setMaxMembers(1000);
     onClose();
   };
 
@@ -56,11 +50,6 @@ export function CreateCommunityModal({ open, onClose, onSuccess }: CreateCommuni
     e.preventDefault();
     if (!name.trim()) {
       toast.error('Community name is required');
-      return;
-    }
-    const parsedLimit = Number(maxMembers);
-    if (!parsedLimit || parsedLimit < 2 || parsedLimit > 1000) {
-      toast.error('Member limit must be between 2 and 1,000 members');
       return;
     }
     createMutation.mutate();
@@ -77,9 +66,9 @@ export function CreateCommunityModal({ open, onClose, onSuccess }: CreateCommuni
           </div>
           <ul className="list-disc pl-4 space-y-1">
             <li><strong>Global Reach</strong>: Open to verified student peers across all institutions.</li>
-            <li><strong>Duration Types</strong>: Communities can be permanent or temporary.</li>
-            <li><strong>Member Limits</strong>: Set any custom member limit up to 1,000. In this platform, there could be at max thousand members in a community.</li>
-            <li><strong>Board Postings</strong>: Community admins can create recruitment postings on the board to invite verified peers.</li>
+            <li><strong>Permanent Space</strong>: Communities are permanent collaborative spaces and do not expire.</li>
+            <li><strong>Default Capacity</strong>: Communities have a default limit of 1,000 members.</li>
+            <li><strong>Admin Permissions</strong>: Only community administrators can send member invitations or publish board postings.</li>
           </ul>
         </div>
 
@@ -106,74 +95,6 @@ export function CreateCommunityModal({ open, onClose, onSuccess }: CreateCommuni
           />
         </div>
 
-        {/* Community Type (Permanent vs Temporary) */}
-        <div>
-          <label className="block text-sm font-semibold text-gray-900 mb-1.5">Community Duration</label>
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setType('permanent')}
-              className={`flex items-center justify-center gap-2 rounded-lg border p-3 text-sm font-medium transition-colors cursor-pointer ${
-                type === 'permanent'
-                  ? 'border-primary-600 bg-primary-50 text-primary-900'
-                  : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              <ShieldCheckIcon className="h-4 w-4 text-primary-700" />
-              <span>Permanent (No Expiration)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setType('temporary')}
-              className={`flex items-center justify-center gap-2 rounded-lg border p-3 text-sm font-medium transition-colors cursor-pointer ${
-                type === 'temporary'
-                  ? 'border-primary-600 bg-primary-50 text-primary-900'
-                  : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              <ClockIcon className="h-4 w-4 text-primary-700" />
-              <span>Temporary (Set Duration)</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Duration input if temporary */}
-        {type === 'temporary' && (
-          <div>
-            <label className="block text-sm font-semibold text-gray-900 mb-1">Active Duration (Days) *</label>
-            <select
-              value={durationDays}
-              onChange={(e) => setDurationDays(Number(e.target.value))}
-              className="block w-full rounded-lg border border-gray-300 py-2.5 px-3.5 text-gray-900 shadow-xs focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600 sm:text-sm cursor-pointer"
-            >
-              <option value={7}>7 Days (1 Week)</option>
-              <option value={14}>14 Days (2 Weeks)</option>
-              <option value={30}>30 Days (1 Month)</option>
-              <option value={60}>60 Days (2 Months)</option>
-              <option value={90}>90 Days (3 Months)</option>
-              <option value={180}>180 Days (6 Months)</option>
-              <option value={365}>365 Days (1 Year)</option>
-            </select>
-          </div>
-        )}
-
-        {/* Member Limit */}
-        <div>
-          <label className="block text-sm font-semibold text-gray-900 mb-1">Member Limit</label>
-          <input
-            type="number"
-            min={2}
-            max={1000}
-            value={maxMembers}
-            onChange={(e) => setMaxMembers(Number(e.target.value))}
-            placeholder="Enter member capacity (up to 1,000)"
-            className="block w-full rounded-lg border border-gray-300 py-2.5 px-3.5 text-gray-900 shadow-xs focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600 sm:text-sm"
-          />
-          <p className="mt-1 text-xs text-gray-500">
-            Set custom member limit. There could be at max thousand members.
-          </p>
-        </div>
-
         <div className="grid grid-cols-3 gap-2.5 text-center text-xs pt-1">
           <div className="rounded-lg border border-gray-200 bg-white p-2.5">
             <GlobeAltIcon className="mx-auto h-4 w-4 text-primary-600 mb-1" />
@@ -181,18 +102,14 @@ export function CreateCommunityModal({ open, onClose, onSuccess }: CreateCommuni
             <span className="text-gray-500 text-[10px]">All Institutions</span>
           </div>
           <div className="rounded-lg border border-gray-200 bg-white p-2.5">
-            {type === 'permanent' ? (
-              <ShieldCheckIcon className="mx-auto h-4 w-4 text-primary-600 mb-1" />
-            ) : (
-              <ClockIcon className="mx-auto h-4 w-4 text-primary-600 mb-1" />
-            )}
-            <span className="font-semibold text-gray-900 block capitalize">{type}</span>
-            <span className="text-gray-500 text-[10px]">{type === 'temporary' ? `${durationDays} Days` : 'No Expiry'}</span>
+            <ShieldCheckIcon className="mx-auto h-4 w-4 text-primary-600 mb-1" />
+            <span className="font-semibold text-gray-900 block">Permanent</span>
+            <span className="text-gray-500 text-[10px]">No Expiration</span>
           </div>
           <div className="rounded-lg border border-gray-200 bg-white p-2.5">
             <UsersIcon className="mx-auto h-4 w-4 text-primary-600 mb-1" />
-            <span className="font-semibold text-gray-900 block">{maxMembers || 1000} Capacity</span>
-            <span className="text-gray-500 text-[10px]">Member Limit</span>
+            <span className="font-semibold text-gray-900 block">1,000 Capacity</span>
+            <span className="text-gray-500 text-[10px]">Default Limit</span>
           </div>
         </div>
 

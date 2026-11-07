@@ -270,8 +270,8 @@ graph TD
     - Standardized card-style switcher buttons deployed uniformly across `#requests`, `#peers`, `#recommendation`, `#board`, and `#communities`.
   - **Unified Requests Hub (`/requests`)**:
     - Consolidates all inbound and outbound requests into a single interface with four distinct tabs:
-      1. `#groupInvites`: Direct invitations from group administrators.
-      2. `#myGroupRequest`: Inbound join requests submitted to groups administered by the user.
+      1. `#communitiesInvites`: Direct invitations from community administrators and project leads.
+      2. `#communitiesRequest`: Status tracking of membership applications submitted to communities and project teams.
       3. `#incomingConnectionRequests`: Direct 1-on-1 connection requests received from peers.
       4. `#sentConnectionRequests`: Direct 1-on-1 connection requests dispatched to peers.
     - Retains approved requests in place with an updated "Approved" state indicator rather than disappearing unexpectedly.

@@ -50,7 +50,7 @@ export function GroupDetail({ groupId, onClose }: GroupDetailProps) {
   const leaveMutation = useMutation({
     mutationFn: () => groupsApi.removeMember(groupId, currentUser!.id),
     onSuccess: () => {
-      toast.success('You have left the group');
+      toast.success('You have left the SparkRoom');
       queryClient.invalidateQueries({ queryKey: ['groups'] });
       queryClient.invalidateQueries({ queryKey: ['groups', 'me'] });
       queryClient.invalidateQueries({ queryKey: ['groups', groupId] });
@@ -61,7 +61,7 @@ export function GroupDetail({ groupId, onClose }: GroupDetailProps) {
       toast.error(
         err.response?.data?.message ||
         err.response?.data?.error ||
-        'Failed to leave group'
+        'Failed to leave SparkRoom'
       );
     },
   });
@@ -69,7 +69,7 @@ export function GroupDetail({ groupId, onClose }: GroupDetailProps) {
   const deleteMutation = useMutation({
     mutationFn: () => groupsApi.deleteGroup(groupId),
     onSuccess: () => {
-      toast.success('Group deleted successfully');
+      toast.success('SparkRoom deleted successfully');
       queryClient.invalidateQueries({ queryKey: ['groups'] });
       queryClient.invalidateQueries({ queryKey: ['groups', 'me'] });
       queryClient.invalidateQueries({ queryKey: ['board'] });
@@ -80,7 +80,7 @@ export function GroupDetail({ groupId, onClose }: GroupDetailProps) {
       toast.error(
         err.response?.data?.message ||
         err.response?.data?.error ||
-        'Failed to delete group'
+        'Failed to delete SparkRoom'
       );
     },
   });
@@ -91,7 +91,6 @@ export function GroupDetail({ groupId, onClose }: GroupDetailProps) {
   const adminCount = (groupDetail?.members || []).filter((m: any) => m.role === 'admin').length;
   const isSoleAdmin = currentUserRole === 'admin' && adminCount <= 1;
   const maxMembers = groupDetail?.maxMembers ?? groupDetail?.max_members;
-  const pendingRequests = groupDetail?.pendingRequestCount ?? groupDetail?.pending_request_count ?? 0;
   const timeLeft = formatTimeRemaining(groupDetail?.expiresAt || groupDetail?.expires_at);
 
   return (
@@ -112,17 +111,17 @@ export function GroupDetail({ groupId, onClose }: GroupDetailProps) {
                         <button
                           type="button"
                           onClick={() => setIsConfirmLeaveOpen(true)}
-                          title="Leave Group"
+                          title="Leave SparkRoom"
                           className="rounded-lg border border-gray-300 px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none transition-colors cursor-pointer"
                         >
-                          Leave Group
+                          Leave SparkRoom
                         </button>
                       )}
                       {currentUserRole === 'admin' && (
                         <button
                           type="button"
                           onClick={() => setIsConfirmDeleteOpen(true)}
-                          title="Delete Group"
+                          title="Delete SparkRoom"
                           className="rounded-md p-1 text-gray-400 hover:text-red-600 hover:bg-red-50 focus:outline-none transition-colors cursor-pointer"
                         >
                           <TrashIcon className="h-5 w-5" />
@@ -144,13 +143,13 @@ export function GroupDetail({ groupId, onClose }: GroupDetailProps) {
                       <StatusBadge
                         status={groupDetail.status === 'open' ? 'open' : 'closed'}
                       />
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 capitalize">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 capitalize">
                         {groupDetail.visibility}
                       </span>
                       {timeLeft && (
                         <span
                           className={cn(
-                            'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium',
+                            'inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-medium',
                             timeLeft === 'Expired'
                               ? 'bg-red-50 text-red-700 border border-red-200'
                               : 'bg-amber-50 text-amber-700 border border-amber-200'
@@ -178,7 +177,7 @@ export function GroupDetail({ groupId, onClose }: GroupDetailProps) {
                         {['Members', 'Chat'].map((tab) => (
                           <Tab
                             key={tab}
-                            className="whitespace-nowrap border-b-2 border-transparent px-1 py-4 text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700 data-[selected]:border-primary-500 data-[selected]:text-primary-600 outline-none"
+                            className="whitespace-nowrap border-b-2 border-transparent px-1 py-4 text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700 data-[selected]:border-primary-500 data-[selected]:text-primary-600 outline-none cursor-pointer"
                           >
                             {tab}
                           </Tab>
@@ -188,6 +187,10 @@ export function GroupDetail({ groupId, onClose }: GroupDetailProps) {
                     
                     <TabPanels className="flex-1 overflow-y-auto p-4 sm:p-6">
                       <TabPanel>
+                        <div className="mb-4 pb-3 border-b border-gray-100">
+                          <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-700">SparkRoom Members</h4>
+                          <p className="text-[11px] text-gray-500">Members connected through shared drop sparks</p>
+                        </div>
                         <MemberList
                           members={groupDetail.members || []}
                           currentUserRole={currentUserRole}
@@ -216,12 +219,11 @@ export function GroupDetail({ groupId, onClose }: GroupDetailProps) {
         <Modal
           open={isConfirmDeleteOpen}
           onClose={() => setIsConfirmDeleteOpen(false)}
-          title="Delete Group"
+          title="Delete SparkRoom"
         >
           <div className="space-y-4">
             <p className="text-sm text-gray-600">
-              Are you sure you want to delete{' '}
-              <span className="font-semibold text-gray-900">{groupDetail?.name}</span>? All
+              Are you sure you want to delete <span className="font-semibold text-gray-900">{groupDetail?.name}</span>? All
               members, active postings, and invitations will be permanently removed. This action
               cannot be undone.
             </p>
@@ -230,7 +232,7 @@ export function GroupDetail({ groupId, onClose }: GroupDetailProps) {
                 type="button"
                 onClick={() => setIsConfirmDeleteOpen(false)}
                 disabled={deleteMutation.isPending}
-                className="rounded-md border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+                className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
               >
                 Cancel
               </button>
@@ -238,9 +240,9 @@ export function GroupDetail({ groupId, onClose }: GroupDetailProps) {
                 type="button"
                 onClick={() => deleteMutation.mutate()}
                 disabled={deleteMutation.isPending}
-                className="rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500 disabled:opacity-50 cursor-pointer"
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-red-500 disabled:opacity-50 cursor-pointer"
               >
-                {deleteMutation.isPending ? 'Deleting...' : 'Delete Group'}
+                {deleteMutation.isPending ? 'Deleting...' : 'Delete SparkRoom'}
               </button>
             </div>
           </div>
@@ -251,22 +253,19 @@ export function GroupDetail({ groupId, onClose }: GroupDetailProps) {
         <Modal
           open={isConfirmLeaveOpen}
           onClose={() => setIsConfirmLeaveOpen(false)}
-          title="Leave Group"
+          title="Leave SparkRoom"
         >
           <div className="space-y-4">
-            {isSoleAdmin && memberCount > 1 ? (
-              <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">
-                You are currently the only admin of <span className="font-semibold">{groupDetail?.name}</span>. Please promote another member to admin in the Members tab before leaving.
-              </div>
-            ) : (
-              <p className="text-sm text-gray-600">
-                Are you sure you want to leave <span className="font-semibold text-gray-900">{groupDetail?.name}</span>? You will lose access to team discussions and updates.
-              </p>
-            )}
+            <p className="text-sm text-gray-600">
+              {isSoleAdmin && memberCount > 1
+                ? 'You are the only administrator of this SparkRoom. You must promote another member to administrator before you can leave.'
+                : `Are you sure you want to leave ${groupDetail?.name}?`}
+            </p>
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setIsConfirmLeaveOpen(false)}
+                disabled={leaveMutation.isPending}
                 className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
               >
                 Cancel
@@ -278,7 +277,7 @@ export function GroupDetail({ groupId, onClose }: GroupDetailProps) {
                   disabled={leaveMutation.isPending}
                   className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-red-500 disabled:opacity-50 cursor-pointer"
                 >
-                  {leaveMutation.isPending ? 'Leaving...' : 'Leave Group'}
+                  {leaveMutation.isPending ? 'Leaving...' : 'Leave SparkRoom'}
                 </button>
               )}
             </div>

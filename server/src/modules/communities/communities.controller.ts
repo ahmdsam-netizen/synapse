@@ -7,12 +7,6 @@ export const createHandler = async (req: AuthRequest, res: Response) => {
   res.status(201).json(result);
 };
 
-export const listHandler = async (req: AuthRequest, res: Response) => {
-  const search = req.query.q as string | undefined;
-  const result = await communitiesService.getCommunities(req.user!.id, search);
-  res.status(200).json(result);
-};
-
 export const getMyCommunitiesHandler = async (req: AuthRequest, res: Response) => {
   const result = await communitiesService.getMyCommunities(req.user!.id);
   res.status(200).json(result);
@@ -35,5 +29,41 @@ export const leaveHandler = async (req: AuthRequest, res: Response) => {
 
 export const deleteHandler = async (req: AuthRequest, res: Response) => {
   const result = await communitiesService.deleteCommunity(req.params.id as string, req.user!.id);
+  res.status(200).json(result);
+};
+
+export const createDeletionProposalHandler = async (req: AuthRequest, res: Response) => {
+  const result = await communitiesService.createDeletionProposal(
+    req.params.id as string,
+    req.user!.id,
+    req.body
+  );
+  res.status(result.deleted ? 200 : 201).json(result);
+};
+
+export const getActiveDeletionProposalHandler = async (req: AuthRequest, res: Response) => {
+  const result = await communitiesService.getActiveDeletionProposal(
+    req.params.id as string,
+    req.user!.id
+  );
+  res.status(200).json(result);
+};
+
+export const voteDeletionProposalHandler = async (req: AuthRequest, res: Response) => {
+  const result = await communitiesService.voteOnDeletionProposal(
+    req.params.id as string,
+    req.params.proposalId as string,
+    req.user!.id,
+    req.body.vote
+  );
+  res.status(200).json(result);
+};
+
+export const cancelDeletionProposalHandler = async (req: AuthRequest, res: Response) => {
+  const result = await communitiesService.cancelDeletionProposal(
+    req.params.id as string,
+    req.params.proposalId as string,
+    req.user!.id
+  );
   res.status(200).json(result);
 };

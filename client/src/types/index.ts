@@ -110,6 +110,31 @@ export interface Group {
   is_community?: boolean;
 }
 
+export interface CommunityDeletionProposal {
+  id: string;
+  groupId: string;
+  proposerId: string;
+  proposerName?: string;
+  proposerAvatarUrl?: string | null;
+  reason?: string | null;
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  createdAt: string;
+  totalAdmins: number;
+  requiredVotes: number;
+  deleteVotesCount: number;
+  rejectVotesCount: number;
+  viewerVote?: 'delete' | 'reject' | null;
+  hasVoted?: boolean;
+  isProposer?: boolean;
+  adminStatus?: Array<{
+    adminId: string;
+    name?: string | null;
+    avatarUrl?: string | null;
+    hasVoted: boolean;
+    vote?: 'delete' | 'reject' | null;
+  }>;
+}
+
 export interface Community {
   id: string;
   name: string;
@@ -132,6 +157,8 @@ export interface Community {
   expires_at?: string | null;
   isTemporary?: boolean;
   is_temporary?: boolean;
+  totalAdmins?: number;
+  activeDeletionProposal?: CommunityDeletionProposal | null;
   members?: Array<{
     id: string;
     name: string;
@@ -191,9 +218,13 @@ export interface JoinRequest {
   status: 'pending' | 'approved' | 'rejected';
   postingTitle?: string;
   groupName?: string;
+  isCommunity?: boolean;
+  is_community?: boolean;
   createdAt: string;
   reviewedAt: string | null;
 }
+
+export type CommunityRequest = JoinRequest;
 
 export interface PaginatedResponse<T> {
   data: T[];
@@ -217,6 +248,8 @@ export interface GroupInvite {
   groupName: string;
   groupDescription?: string | null;
   groupStatus?: 'open' | 'closed';
+  isCommunity?: boolean;
+  is_community?: boolean;
   inviterId: string;
   inviterName: string;
   inviterAvatarUrl?: string | null;
@@ -227,10 +260,28 @@ export interface GroupInvite {
   updatedAt: string;
 }
 
+export type CommunityInvite = GroupInvite;
+
+export interface DropSpark {
+  id: string;
+  userId: string;
+  status: 'pending' | 'agreed' | 'dismissed';
+  user: {
+    id: string;
+    name: string | null;
+    avatarUrl?: string | null;
+    avatar_url?: string | null;
+    branch?: string | null;
+    collegeName?: string | null;
+  };
+}
+
 export interface Drop {
   id: string;
   userId: string;
   content: string;
+  groupId?: string | null;
+  groupName?: string | null;
   createdAt: string;
   user: {
     id: string;
@@ -243,6 +294,37 @@ export interface Drop {
   };
   upVotes: number;
   downVotes: number;
-  userVote: 'up' | 'down' | null;
+  userVote: 'up' | 'down' | 'spark' | 'pass' | null;
+  userSparkStatus?: 'pending' | 'agreed' | 'dismissed' | null;
+  sparks?: DropSpark[];
+}
+
+export interface DropSparkNotification {
+  id: string;
+  userId: string;
+  actorId: string;
+  type: 'drop_spark' | 'spark_agreed';
+  dropId: string;
+  groupId?: string | null;
+  status: 'pending' | 'agreed' | 'dismissed';
+  message?: string | null;
+  createdAt: string;
+  actor: {
+    id: string;
+    name: string | null;
+    avatarUrl?: string | null;
+    avatar_url?: string | null;
+    branch?: string | null;
+    collegeName?: string | null;
+  };
+  drop?: {
+    id: string;
+    content: string;
+    groupId?: string | null;
+  } | null;
+  group?: {
+    id: string;
+    name: string;
+  } | null;
 }
 

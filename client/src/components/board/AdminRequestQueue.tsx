@@ -49,7 +49,7 @@ export function AdminRequestQueue({ groupId }: { groupId: string }) {
     return (
       <EmptyState
         title="No pending requests"
-        description="There are no users waiting to join this group at the moment."
+        description="There are no users waiting to join this community at the moment."
       />
     );
   }

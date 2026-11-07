@@ -1,10 +1,12 @@
 import { Response } from 'express';
 import * as groupsService from './groups.service.js';
 import { AuthRequest } from '../../types/index.js';
+import { ForbiddenError } from '../../utils/errors.js';
 
-export const createHandler = async (req: AuthRequest, res: Response) => {
-  const group = await groupsService.createGroup(req.user!.id, req.user!.collegeId, req.body);
-  res.status(201).json({ status: 'success', data: group });
+export const createHandler = async (_req: AuthRequest, _res: Response) => {
+  throw new ForbiddenError(
+    'Direct SparkRoom creation is disabled. SparkRooms are automatically created when you accept a drop spark request.'
+  );
 };
 
 export const getMyGroupsHandler = async (req: AuthRequest, res: Response) => {

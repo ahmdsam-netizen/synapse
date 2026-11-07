@@ -56,7 +56,7 @@ export default function PrivacyPolicyPage() {
           <ul className="list-disc pl-6 space-y-2">
             <li>To compute skill-based and interest-based similarity vectors for project and teammate recommendations.</li>
             <li>To display verified student profiles to peers within the authenticated network.</li>
-            <li>To manage group invitations, application reviews, and role permissions.</li>
+            <li>To manage community invitations, application reviews, and role permissions.</li>
             <li>To enforce institutional eligibility and protect users from unauthorized access or impersonation.</li>
           </ul>
         </section>

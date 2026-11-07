@@ -4,11 +4,10 @@ import ProtectedRoute from './components/layout/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import HomePage from './pages/HomePage';
-import ExplorePage from './pages/ExplorePage';
+import DropPage from './pages/DropPage';
 import BoardPage from './pages/BoardPage';
 import ProfilePage from './pages/ProfilePage';
 import ConnectionsPage from './pages/ConnectionsPage';
-import CommunitiesPage from './pages/CommunitiesPage';
 import RequestsPage from './pages/RequestsPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import TermsAndConditionsPage from './pages/TermsAndConditionsPage';
@@ -31,9 +30,10 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/boards" element={<BoardPage />} />
-          <Route path="/communities" element={<CommunitiesPage />} />
-          <Route path="/explore" element={<ExplorePage />} />
-          <Route path="/recommendations" element={<Navigate to="/explore" replace />} />
+          <Route path="/drop" element={<DropPage />} />
+          <Route path="/drops" element={<Navigate to="/drop" replace />} />
+          <Route path="/explore" element={<Navigate to="/drop" replace />} />
+          <Route path="/recommendations" element={<Navigate to="/peers?tab=recommendations" replace />} />
           <Route path="/connections" element={<ConnectionsPage />} />
           <Route path="/peers" element={<ConnectionsPage />} />
           <Route path="/requests" element={<RequestsPage />} />

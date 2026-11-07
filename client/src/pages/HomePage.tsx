@@ -1,22 +1,24 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PlusIcon, UserGroupIcon, GlobeAltIcon } from '@heroicons/react/24/outline';
 import { groupsApi } from '../api/groups';
 import { communitiesApi } from '../api/communities';
 import { GroupCard } from '../components/shared/GroupCard';
 import { CommunityCard } from '../components/communities/CommunityCard';
-import { CreateGroupOnlyModal } from '../components/board/CreateGroupOnlyModal';
 import { CreateCommunityModal } from '../components/communities/CreateCommunityModal';
 import { GroupDetail } from '../components/groups/GroupDetail';
 import { CommunityDetail } from '../components/communities/CommunityDetail';
+import { InviteMemberModal } from '../components/communities/InviteMemberModal';
 import { Group, Community } from '../types';
+import { normalizePaginated } from '../lib/utils';
 
 export default function HomePage() {
-  const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = React.useState(false);
+  const queryClient = useQueryClient();
   const [isCreateCommunityModalOpen, setIsCreateCommunityModalOpen] = React.useState(false);
   const [selectedGroupId, setSelectedGroupId] = React.useState<string | null>(null);
   const [selectedCommunityId, setSelectedCommunityId] = React.useState<string | null>(null);
+  const [inviteCommunity, setInviteCommunity] = React.useState<Community | null>(null);
 
   const { data: groupsData, isLoading: isLoadingGroups } = useQuery({
     queryKey: ['groups', 'me'],
@@ -27,8 +29,7 @@ export default function HomePage() {
     queryKey: ['communities', 'me'],
     queryFn: async () => {
       const res = await communitiesApi.getMyCommunities();
-      const body = res.data as any;
-      return Array.isArray(body) ? body : body.data || [];
+      return normalizePaginated(res.data).data;
     },
   });
 
@@ -42,27 +43,25 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* My Groups Section */}
+      {/* My SparkRooms Section */}
       <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">#myGroups</h1>
-          <p className="mt-1 text-sm text-gray-500">Teams and engineering projects you are actively participating in</p>
+          <h1 className="text-2xl font-bold text-gray-900">#mySparkRooms</h1>
+          <p className="mt-1 text-sm text-gray-500">Project workspaces automatically created when drop sparks are accepted</p>
         </div>
         <div className="flex items-center gap-3">
+          <Link
+            to="/drop"
+            className="inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-xs hover:bg-gray-50 transition-colors cursor-pointer"
+          >
+            View Drops
+          </Link>
           <Link
             to="/boards"
             className="inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-xs hover:bg-gray-50 transition-colors cursor-pointer"
           >
             Browse Project Board
           </Link>
-          <button
-            type="button"
-            onClick={() => setIsCreateGroupModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-primary-700 transition-colors cursor-pointer"
-          >
-            <PlusIcon className="h-4 w-4" />
-            <span>Create Group</span>
-          </button>
         </div>
       </div>
 
@@ -89,24 +88,23 @@ export default function HomePage() {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-50 text-primary-700">
             <UserGroupIcon className="h-6 w-6" />
           </div>
-          <h3 className="mt-3 text-base font-semibold text-gray-900">No active groups yet</h3>
+          <h3 className="mt-3 text-base font-semibold text-gray-900">No active SparkRooms yet</h3>
           <p className="mt-1 text-xs text-gray-500 max-w-md mx-auto">
-            Explore open postings on the campus board to find a team matching your skills, or initialize a new group.
+            SparkRooms are project workspaces created automatically when you accept a drop spark request. Post drops or spark peer drops to connect and start collaborating.
           </p>
           <div className="mt-5 flex items-center justify-center gap-3">
             <Link
-              to="/boards"
+              to="/drop"
               className="inline-flex items-center rounded-lg bg-primary-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-primary-700 transition-colors cursor-pointer"
+            >
+              View Drops
+            </Link>
+            <Link
+              to="/boards"
+              className="inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-semibold text-gray-700 shadow-xs hover:bg-gray-50 transition-colors cursor-pointer"
             >
               Browse Project Board
             </Link>
-            <button
-              type="button"
-              onClick={() => setIsCreateGroupModalOpen(true)}
-              className="inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-semibold text-gray-700 shadow-xs hover:bg-gray-50 transition-colors cursor-pointer"
-            >
-              Create Group
-            </button>
           </div>
         </div>
       )}
@@ -121,12 +119,6 @@ export default function HomePage() {
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <Link
-              to="/communities"
-              className="inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-xs hover:bg-gray-50 transition-colors cursor-pointer"
-            >
-              Browse All Communities
-            </Link>
             <button
               type="button"
               onClick={() => setIsCreateCommunityModalOpen(true)}
@@ -151,6 +143,7 @@ export default function HomePage() {
                 key={comm.id}
                 community={comm}
                 onClick={() => setSelectedCommunityId(comm.id)}
+                onInvite={comm.userRole === 'admin' ? () => setInviteCommunity(comm) : undefined}
               />
             ))}
           </div>
@@ -161,31 +154,21 @@ export default function HomePage() {
             </div>
             <h3 className="mt-3 text-base font-semibold text-gray-900">No joined communities yet</h3>
             <p className="mt-1 text-xs text-gray-500 max-w-md mx-auto">
-              Join permanent global communities with up to 1,000 students to share knowledge and connect across campuses.
+              You are not a member of any student communities yet. Create a community to get started.
             </p>
             <div className="mt-5 flex items-center justify-center gap-3">
-              <Link
-                to="/communities"
-                className="inline-flex items-center rounded-lg bg-primary-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-primary-700 transition-colors cursor-pointer"
-              >
-                Explore Communities
-              </Link>
               <button
                 type="button"
                 onClick={() => setIsCreateCommunityModalOpen(true)}
-                className="inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-semibold text-gray-700 shadow-xs hover:bg-gray-50 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-primary-700 transition-colors cursor-pointer"
               >
-                Create Community
+                <PlusIcon className="h-3.5 w-3.5" />
+                <span>Create Community</span>
               </button>
             </div>
           </div>
         )}
       </div>
-
-      <CreateGroupOnlyModal
-        open={isCreateGroupModalOpen}
-        onClose={() => setIsCreateGroupModalOpen(false)}
-      />
 
       <CreateCommunityModal
         open={isCreateCommunityModalOpen}
@@ -204,6 +187,22 @@ export default function HomePage() {
         <CommunityDetail
           communityId={selectedCommunityId}
           onClose={() => setSelectedCommunityId(null)}
+        />
+      )}
+
+      {inviteCommunity && inviteCommunity.userRole === 'admin' && (
+        <InviteMemberModal
+          open={Boolean(inviteCommunity)}
+          onClose={() => setInviteCommunity(null)}
+          groupId={inviteCommunity.id}
+          groupName={inviteCommunity.name}
+          isCommunity={true}
+          isAdmin={true}
+          existingMemberIds={[]}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ['communities'] });
+            queryClient.invalidateQueries({ queryKey: ['communities', 'me'] });
+          }}
         />
       )}
     </div>

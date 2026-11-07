@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usersApi } from '../../api/users';
 import { connectionsApi } from '../../api/connections';
+import { communitiesApi } from '../../api/communities';
+import { Community } from '../../types';
 import CompletenessBar from './CompletenessBar';
 import { InviteToGroupModal } from '../groups/InviteToGroupModal';
 import { getInitials } from '../../lib/utils';
@@ -41,6 +43,14 @@ export default function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderPr
     staleTime: 60000,
   });
   const colleges = collegesRes?.data?.colleges || [];
+
+  const { data: myCommunitiesRes } = useQuery({
+    queryKey: ['communities', 'me'],
+    queryFn: () => communitiesApi.getMyCommunities(),
+    enabled: !isOwnProfile,
+  });
+  const myCommunities: Community[] = (myCommunitiesRes?.data as any)?.data || myCommunitiesRes?.data || [];
+  const hasAdminCommunity = myCommunities.some((c: any) => c.userRole === 'admin' || (c as any).role === 'admin');
 
   const startEditing = () => {
     setFormData({
@@ -284,7 +294,7 @@ export default function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderPr
                   className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500 cursor-pointer"
                 />
                 <label htmlFor="openToInvites" className="text-sm font-medium text-gray-700 cursor-pointer select-none">
-                  Open to group invitations from admins
+                  Open to community invitations from administrators
                 </label>
               </div>
 
@@ -349,21 +359,33 @@ export default function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderPr
                       </button>
                     )}
 
-                    {/* Invite to Group button */}
+                    {/* Invite to Community button: allowed only if user is an admin of at least one community */}
                     {(profile.openToInvites ?? profile.open_to_invites) !== false ? (
-                      <button
-                        type="button"
-                        onClick={() => setIsInviteModalOpen(true)}
-                        className="inline-flex items-center gap-1.5 bg-white border border-primary-600 text-primary-600 hover:bg-primary-50 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors cursor-pointer shadow-sm"
-                      >
-                        <UserGroupIcon className="h-4 w-4" />
-                        <span>Invite to Group</span>
-                      </button>
+                      hasAdminCommunity ? (
+                        <button
+                          type="button"
+                          onClick={() => setIsInviteModalOpen(true)}
+                          className="inline-flex items-center gap-1.5 bg-white border border-primary-600 text-primary-600 hover:bg-primary-50 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors cursor-pointer shadow-xs"
+                        >
+                          <UserGroupIcon className="h-4 w-4" />
+                          <span>Invite to Community</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled
+                          title="Only community administrators can send invitations"
+                          className="inline-flex items-center gap-1.5 bg-gray-100 border border-gray-200 text-gray-400 rounded-lg px-3.5 py-2 text-sm font-medium cursor-not-allowed"
+                        >
+                          <UserGroupIcon className="h-4 w-4" />
+                          <span>Invite to Community</span>
+                        </button>
+                      )
                     ) : (
                       <button
                         type="button"
                         disabled
-                        title="This student is not accepting group invitations"
+                        title="This student is not accepting invitations"
                         className="inline-flex items-center gap-1.5 bg-gray-100 border border-gray-200 text-gray-400 rounded-lg px-3.5 py-2 text-sm font-medium cursor-not-allowed"
                       >
                         <UserGroupIcon className="h-4 w-4" />
@@ -391,7 +413,7 @@ export default function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderPr
                 {(profile.openToInvites ?? profile.open_to_invites) !== false ? (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-primary-50 text-primary-800 border border-primary-200">
                     <span className="h-1.5 w-1.5 rounded-full bg-primary-600"></span>
-                    Open to Group Invites
+                    Open to Community Invites
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">

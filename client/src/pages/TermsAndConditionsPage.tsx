@@ -73,8 +73,8 @@ export default function TermsAndConditionsPage() {
         <section className="space-y-3">
           <h2 className="text-xl font-semibold text-gray-900">6. Platform Moderation and Termination</h2>
           <p>
-            Group administrators retain discretion to review and decide upon join requests for their groups. Date&amp;Innovate 
-            administrators reserve the right to suspend or remove any posting, group, or user account found in violation 
+            Community administrators retain discretion to review and decide upon join requests for their communities. Date&amp;Innovate 
+            administrators reserve the right to suspend or remove any posting, SparkRoom, community, or user account found in violation 
             of these Terms or deemed detrimental to the safety of the student community.
           </p>
         </section>

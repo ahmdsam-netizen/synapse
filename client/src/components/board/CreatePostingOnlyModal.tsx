@@ -15,7 +15,6 @@ interface CreatePostingOnlyModalProps {
   onClose: () => void;
   initialGroupId?: string;
   initialCommunityId?: string;
-  onRequestCreateGroup?: () => void;
   onRequestCreateCommunity?: () => void;
 }
 
@@ -24,12 +23,11 @@ export function CreatePostingOnlyModal({
   onClose,
   initialGroupId,
   initialCommunityId,
-  onRequestCreateGroup,
   onRequestCreateCommunity,
 }: CreatePostingOnlyModalProps) {
   const queryClient = useQueryClient();
   const targetId = initialCommunityId || initialGroupId;
-  const onRequestCreate = onRequestCreateCommunity || onRequestCreateGroup;
+  const onRequestCreate = onRequestCreateCommunity;
 
   const { data: communitiesData, isLoading: isLoadingCommunities } = useQuery({
     queryKey: ['communities', 'me'],
@@ -39,6 +37,8 @@ export function CreatePostingOnlyModal({
 
   const rawCommunities: Community[] = (communitiesData?.data as any)?.data || communitiesData?.data || [];
   const adminCommunities = rawCommunities.filter((c: any) => c.userRole === 'admin' || (c as any).role === 'admin');
+  const isTargetAdmin = !targetId || adminCommunities.some((c) => c.id === targetId);
+  const hasNoAdminCommunity = !isLoadingCommunities && (adminCommunities.length === 0 || !isTargetAdmin);
 
   const [selectedGroupId, setSelectedGroupId] = useState<string>(targetId || '');
   const [title, setTitle] = useState('');
@@ -61,9 +61,9 @@ export function CreatePostingOnlyModal({
   const [isInterestFocused, setIsInterestFocused] = useState(false);
 
   useEffect(() => {
-    if (targetId) {
+    if (targetId && adminCommunities.some((c) => c.id === targetId)) {
       setSelectedGroupId(targetId);
-    } else if (adminCommunities.length > 0 && !selectedGroupId) {
+    } else if (adminCommunities.length > 0 && (!selectedGroupId || !adminCommunities.some((c) => c.id === selectedGroupId))) {
       setSelectedGroupId(adminCommunities[0].id);
     }
   }, [targetId, adminCommunities, selectedGroupId]);
@@ -209,6 +209,11 @@ export function CreatePostingOnlyModal({
       toast.error('Please select a community for this posting');
       return;
     }
+    const isAdminOfSelected = adminCommunities.some((c) => c.id === selectedGroupId);
+    if (!isAdminOfSelected) {
+      toast.error('Only administrators of this community can create postings');
+      return;
+    }
     if (!title.trim()) {
       toast.error('Posting title is required');
       return;
@@ -218,16 +223,20 @@ export function CreatePostingOnlyModal({
 
   return (
     <Modal open={open} onClose={handleClose} title="Create Community Posting" size="xl">
-      {!isLoadingCommunities && adminCommunities.length === 0 && !targetId ? (
+      {hasNoAdminCommunity ? (
         <div className="text-center py-6">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-600 mb-4">
             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
-          <h3 className="text-base font-semibold text-gray-900">No Admin Communities Found</h3>
+          <h3 className="text-base font-semibold text-gray-900">
+            {targetId ? 'Community Admin Required' : 'No Admin Communities Found'}
+          </h3>
           <p className="mt-2 text-sm text-gray-500 max-w-sm mx-auto">
-            You must be an admin of a community to publish a recruitment posting on the board.
+            {targetId
+              ? 'Only administrators of this community can publish recruitment postings on the board.'
+              : 'You must be an admin of a community to publish a recruitment posting on the board.'}
           </p>
           <div className="mt-6 flex justify-center gap-3">
             <button
@@ -250,11 +259,11 @@ export function CreatePostingOnlyModal({
               </button>
             ) : (
               <Link
-                to="/communities"
+                to="/"
                 onClick={handleClose}
                 className="rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-700"
               >
-                Go to Communities
+                Go to Home
               </Link>
             )}
           </div>

@@ -257,7 +257,7 @@ export function PostingDetailView({
         {!isSelfPost && !onDeleteClick && (
           <div className="pt-6 border-t border-gray-100 flex items-center justify-between">
             <p className="text-sm text-gray-500">
-              Interested in contributing to this group? Send a join request with a short note.
+              Interested in contributing to this community? Send a join request with a short note.
             </p>
             <button
               type="button"
