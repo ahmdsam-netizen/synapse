@@ -1,3 +1,4 @@
+import React from 'react';
 import clsx, { type ClassValue } from 'clsx';
 
 export function cn(...inputs: ClassValue[]) {
@@ -73,6 +74,52 @@ export function formatTimeRemaining(dateString: string | null | undefined): stri
   return `${Math.max(1, minutes)}m left`;
 }
 
+/**
+ * SectionHeader - a shared section heading used across feed pages.
+ * Renders a 3px primary accent bar, a numbered index, the title, and an
+ * optional right-aligned action cluster. Keeps every feed section visually
+ * anchored without introducing new colors or decorative motion.
+ */
+interface SectionHeaderProps {
+  index: string;
+  title: string;
+  subtitle?: string;
+  action?: React.ReactNode;
+  className?: string;
+}
+
+export function SectionHeader({ index, title, subtitle, action, className }: SectionHeaderProps) {
+  return (
+    <div className={cn('flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between', className)}>
+      <div className="flex items-start gap-3 min-w-0">
+        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary-600" aria-hidden="true" />
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-primary-700">
+              {index}
+            </span>
+            <h2 className="text-xl font-bold tracking-tight text-gray-900">{title}</h2>
+          </div>
+          {subtitle && <p className="mt-1 text-sm text-gray-500">{subtitle}</p>}
+        </div>
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
+    </div>
+  );
+}
+
+/**
+ * TypeScale - a single source of truth for heading sizes across the app.
+ * Use these instead of ad-hoc font-size classes so feed headings stay on a
+ * consistent ladder: section (xl) -> card (lg) -> body (base).
+ */
+export const TypeScale = {
+  section: 'text-xl font-bold tracking-tight text-gray-900',
+  card: 'text-lg font-semibold text-gray-900',
+  body: 'text-sm text-gray-800',
+  muted: 'text-xs text-gray-500',
+} as const;
+
 export function getErrorMessage(err: unknown, fallback = 'Something went wrong. Please try again.'): string {
   const errObj = err as any;
   const message =
@@ -103,9 +150,9 @@ export function getErrorMessage(err: unknown, fallback = 'Something went wrong. 
   return message;
 }
 
-export function normalizePaginated(resData: any): { data: any[]; nextCursor: string | null } {
-  if (Array.isArray(resData)) return { data: resData, nextCursor: null };
-  if (Array.isArray(resData?.data?.data)) return { data: resData.data.data, nextCursor: resData.data.nextCursor ?? null };
-  if (Array.isArray(resData?.data)) return { data: resData.data, nextCursor: resData.nextCursor ?? null };
-  return resData || { data: [], nextCursor: null };
+export function normalizePaginated<T = any>(resData: any): { data: T[]; nextCursor: string | null; hasMore: boolean } {
+  if (Array.isArray(resData)) return { data: resData, nextCursor: null, hasMore: false };
+  if (Array.isArray(resData?.data?.data)) return { data: resData.data.data, nextCursor: resData.data.nextCursor ?? null, hasMore: !!resData.data.nextCursor };
+  if (Array.isArray(resData?.data)) return { data: resData.data, nextCursor: resData.nextCursor ?? null, hasMore: !!resData.nextCursor };
+  return resData || { data: [], nextCursor: null, hasMore: false };
 }

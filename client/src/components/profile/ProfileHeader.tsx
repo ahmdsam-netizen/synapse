@@ -151,13 +151,13 @@ export default function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderPr
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-6 relative">
+    <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-xs relative">
       <div className="flex flex-col sm:flex-row gap-6 items-start sm:items-center">
         <div className="flex-shrink-0">
           {profile.avatarUrl || profile.avatar_url ? (
-            <img src={profile.avatarUrl || profile.avatar_url} alt={displayName} className="h-24 w-24 rounded-full object-cover border-2 border-gray-100" />
+            <img src={profile.avatarUrl || profile.avatar_url} alt={displayName} className="h-20 w-20 rounded-full object-cover border-2 border-gray-200" />
           ) : (
-            <div className="h-24 w-24 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 text-3xl font-bold border-2 border-primary-50">
+            <div className="h-20 w-20 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 text-2xl font-bold border-2 border-primary-200">
               {getInitials(displayName)}
             </div>
           )}

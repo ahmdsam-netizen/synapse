@@ -14,9 +14,11 @@ import { cn, formatTimeRemaining } from '../../lib/utils';
 interface GroupDetailProps {
   groupId: string;
   onClose: () => void;
+  onJoinStart?: (id: string) => void;
+  onJoinComplete?: (id: string) => void;
 }
 
-export function GroupDetail({ groupId, onClose }: GroupDetailProps) {
+export function GroupDetail({ groupId, onClose, onJoinStart, onJoinComplete }: GroupDetailProps) {
   const queryClient = useQueryClient();
 
   const { data: groupData, isPending } = useQuery({

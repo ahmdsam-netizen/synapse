@@ -33,9 +33,9 @@ export default function App() {
           <Route path="/drop" element={<DropPage />} />
           <Route path="/drops" element={<Navigate to="/drop" replace />} />
           <Route path="/explore" element={<Navigate to="/drop" replace />} />
-          <Route path="/recommendations" element={<Navigate to="/peers?tab=recommendations" replace />} />
+          <Route path="/recommendations" element={<Navigate to="/connections?tab=recommendations" replace />} />
           <Route path="/connections" element={<ConnectionsPage />} />
-          <Route path="/peers" element={<ConnectionsPage />} />
+          <Route path="/peers" element={<Navigate to="/connections" replace />} />
           <Route path="/requests" element={<RequestsPage />} />
           <Route path="/profile/me" element={<ProfilePage />} />
           <Route path="/profile/:id" element={<ProfilePage />} />

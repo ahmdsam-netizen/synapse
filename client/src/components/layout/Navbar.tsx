@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo } from 'react';
 import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
 import { useQuery } from '@tanstack/react-query';
@@ -49,7 +49,7 @@ export default function Navbar() {
     { name: 'Home', path: '/' },
     { name: 'Boards', path: '/boards' },
     { name: 'Drop', path: '/drop' },
-    { name: 'Peers', path: '/peers' },
+    { name: 'Connections', path: '/connections' },
     { name: 'Requests', path: '/requests' },
   ];
 

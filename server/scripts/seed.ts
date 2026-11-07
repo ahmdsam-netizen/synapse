@@ -609,15 +609,165 @@ async function seed() {
     );
     console.log('✓ Seeded incoming & outgoing join requests');
 
+    // 7. Seed Community Board Postings (for /boards/global endpoint)
+    console.log('Seeding community board postings...');
+    const communityPostings: any[] = [
+      {
+        title: 'Hackathon Team Formation - Build Something Amazing This Weekend',
+        description: 'Join our community hackathon! Looking for designers, frontend, backend, and full-stack developers. All skill levels welcome.',
+        roles: ['Frontend Developer', 'Backend Developer', 'Full-Stack Developer', 'UI/UX Designer'],
+        skills: ['React.js', 'Node.js', 'TypeScript', 'UI Design', 'Figma'],
+        interests: ['Hackathons', 'Startup Building', 'Open Source Contributing'],
+        slots: 20,
+        filled: 5
+      },
+      {
+        title: 'AI Study Group - Weekly Paper Reading & Implementation',
+        description: 'Weekly meetings to read and implement cutting-edge AI papers. Focus on LLMs, RAG, and agent architectures.',
+        roles: ['ML Engineer', 'Research Assistant', 'Data Scientist'],
+        skills: ['Python', 'PyTorch', 'Machine Learning', 'Deep Learning', 'NLP'],
+        interests: ['Artificial Intelligence', 'Research', 'Open Source Contributing'],
+        slots: 15,
+        filled: 8
+      },
+      {
+        title: 'Open Source Contribution Sprint - First Timer Friendly',
+        description: 'Monthly open-source contribution sprint. We help first-time contributors find good first issues and get their PRs merged.',
+        roles: ['Contributor', 'Code Reviewer', 'Documentation Writer'],
+        skills: ['Git', 'GitHub', 'TypeScript', 'React.js', 'Documentation'],
+        interests: ['Open Source Contributing', 'Startup Building', 'Hackathons'],
+        slots: 30,
+        filled: 12
+      },
+      {
+        title: 'Cloud & DevOps Learning Circle - AWS/GCP/Azure',
+        description: 'Community for learning cloud infrastructure, Kubernetes, CI/CD, and infrastructure-as-code. Study groups and hands-on labs.',
+        roles: ['DevOps Engineer', 'Cloud Engineer', 'SRE'],
+        skills: ['Docker', 'Kubernetes', 'AWS', 'Terraform', 'CI/CD'],
+        interests: ['Cloud Computing', 'Open Source Contributing', 'Hackathons'],
+        slots: 25,
+        filled: 10
+      },
+      {
+        title: 'Mobile App Development Workshop - React Native & Flutter',
+        description: 'Bi-weekly workshop building cross-platform mobile apps. Bring your ideas or join existing projects.',
+        roles: ['Mobile Developer', 'UI/UX Designer', 'Backend Developer'],
+        skills: ['React Native', 'Flutter', 'Dart', 'Firebase', 'TypeScript'],
+        interests: ['Mobile Development', 'Startup Building', 'Hackathons'],
+        slots: 18,
+        filled: 6
+      }
+    ];
+
+    const communityGroupId = createdGroups[0].id; // Use Alex's group as community
+    // Make Alex's group a community
+    await client.query(`UPDATE groups SET is_community = true WHERE id = $1`, [communityGroupId]);
+
+    for (const cp of communityPostings) {
+      const reqSkillIds = cp.skills.map((name: string) => skillMap.get(name)).filter(Boolean);
+      const reqInterestIds = cp.interests.map((name: string) => interestMap.get(name)).filter(Boolean);
+
+      await client.query(
+        `INSERT INTO board_postings (group_id, title, description, roles_needed, required_skill_ids, required_interest_ids, slots_total, slots_filled, status, community)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'open', 'project')
+         RETURNING id`,
+        [communityGroupId, cp.title, cp.description, cp.roles, reqSkillIds, reqInterestIds, cp.slots, cp.filled]
+      );
+    }
+    console.log(`✓ Seeded ${communityPostings.length} community board postings`);
+
+    console.log('Seeding drops with sparks...');
+
+    let notificationCount = 0;
+
+    // Drop content templates for seeding
+    const dropTemplates = [
+      "Just finished building a React component library with TypeScript - feedback welcome!",
+      "Working on a distributed systems project for the hackathon - looking for backend help! Need someone with Python + FastAPI.",
+      "Just pushed the first version of my AI study assistant - automatically generates flashcards from lecture notes!",
+      "Building a campus-wide event coordination app - need React Native devs to join! #hackathon",
+      "Deep dive into pgvector for similarity search - the docs are sparse, here's what I learned...",
+      "My latest project: a real-time collaboration tool built with WebSockets and Redis.",
+      "Just discovered the power of ONNX quantized models - 90% smaller, 30% faster inference!",
+      "Working on a blockchain-based credential verification system - open to collaborators.",
+      "My portfolio just got a major update - check out the new microservices architecture!",
+      "Struggling with Docker multi-stage builds - any DevOps experts want to pair on this?",
+      "Just contributed to an open-source library - the maintainer merged my PR!",
+      "Building a Rust CLI tool for data processing - loving the ownership model so far!",
+      "My team just won 2nd place at the intra-college hackathon! Full-stack React + Node.js.",
+      "Exploring the latest React 19 features - the new concurrent rendering is game-changing.",
+      "Just built a microservice that handles 10k+ concurrent WebSocket connections - Redis pub/sub saves the day!"
+    ];
+
+    // Create drops from various users
+    const dropsToInsert: any[] = [];
+    const dropCreators = [alexId, ...alexDirectFriendIds].slice(0, 10); // 10 users drop
+    const nonDropUsers = insertedUsers.filter((u: any) => !dropCreators.includes(u.id));
+
+    // 10 drops with varied content
+    for (let i = 0; i < 10; i++) {
+      const creatorId = dropCreators[i % dropCreators.length];
+      const randomUser = nonDropUsers[Math.floor(Math.random() * nonDropUsers.length)];
+      const groupId = createdGroups[Math.floor(Math.random() * createdGroups.length)].id;
+
+      // Determine spark candidates (other direct friends or 2nd degree)
+      const sparkCandidates = alexDirectFriendIds.filter((id: string) => id !== randomUser.id).slice(0, 2);
+
+      dropsToInsert.push({
+        userId: creatorId,
+        content: dropTemplates[i],
+        groupId,
+        sparkCandidates,
+        authorName: (await client.query('SELECT name FROM users WHERE id = $1', [creatorId])).rows[0]?.name || 'Student'
+      });
+    }
+
+    // Insert drops and votes (sparks)
+    const insertedDrops: any[] = [];
+    for (const drop of dropsToInsert) {
+      const res = await client.query(`
+        INSERT INTO drops (user_id, content, group_id)
+        VALUES ($1, $2, $3)
+        RETURNING id, user_id
+      `, [drop.userId, drop.content, drop.groupId]);
+      const dropId = res.rows[0].id;
+      insertedDrops.push({ ...res.rows[0], groupId: drop.groupId, dropContent: drop.content });
+
+      // Create 2-3 spark votes (up votes with pending status) for each drop
+      const sparkForThisDrop = Math.floor(Math.random() * 2) + 2;
+      for (let s = 0; s < sparkForThisDrop; s++) {
+        const voterId = drop.sparkCandidates[Math.min(s, drop.sparkCandidates.length - 1)];
+        if (!voterId || voterId === drop.userId) continue;
+
+        await client.query(`
+          INSERT INTO drop_votes (drop_id, user_id, vote_type, status)
+          VALUES ($1, $2, 'up', 'pending')
+          ON CONFLICT (drop_id, user_id) DO NOTHING
+        `, [dropId, voterId]);
+
+        // Create notification for drop author
+        const voter = await client.query('SELECT name FROM users WHERE id = $1', [voterId]);
+        await client.query(`
+          INSERT INTO notifications (user_id, actor_id, type, drop_id, group_id, message, status)
+          VALUES ($1, $2, $3, $4, $5, $6, 'pending')
+          ON CONFLICT (user_id, actor_id, drop_id, type) DO NOTHING
+        `, [drop.userId, voterId, 'drop_spark', dropId, drop.groupId,
+            `${voter.rows[0].name || 'A student'} sparked your drop: "${drop.content.substring(0, 50)}..."`]);
+        notificationCount++;
+      }
+    }
+    console.log(`✓ Seeded ${insertedDrops.length} drops with sparks`);
+    console.log(`✓ Seeded ${notificationCount} drop spark notifications`);
+
     console.log('Precomputing recommendations for Alex and caching in Redis...');
 
     const secondDegreeCandidatesRes = await client.query(
-      `SELECT e2.friend_id as candidate_id, 
+      `SELECT e2.friend_id as candidate_id,
               COUNT(DISTINCT e1.friend_id) as mutual_count,
               MIN(e1.friend_id::text) as via_id
        FROM connection_edges e1
        JOIN connection_edges e2 ON e1.friend_id = e2.user_id
-       WHERE e1.user_id = $1 
+       WHERE e1.user_id = $1
          AND e2.friend_id <> $1
          AND NOT EXISTS (SELECT 1 FROM connection_edges ex WHERE ex.user_id = $1 AND ex.friend_id = e2.friend_id)
        GROUP BY e2.friend_id
@@ -695,6 +845,8 @@ async function seed() {
     console.log('   Password:   Password123!');
     console.log(`   Users:      ${insertedUsers.length}`);
     console.log(`   Boards:     ${insertedPostings.length + 1} (30 matched to Alex)`);
+    console.log(`   Drops:      10 (with 2-3 sparks each)`);
+    console.log(`   Notifications: ${notificationCount} pending spark notifications`);
     console.log(`   2nd Degree: ${secondDegreeRecs.length} suggestions`);
     console.log(`   Similarity: ${similarityRecs.length} suggestions`);
     console.log('======================================================\n');

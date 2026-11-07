@@ -20,7 +20,7 @@ export function GroupCard({ group, onClick, role, pendingRequestsCount = 0 }: Gr
       className="relative flex cursor-pointer flex-col gap-4 rounded-xl border border-gray-200 bg-white p-6 transition-colors hover:border-gray-300"
     >
       {role === 'admin' && pendingRequestsCount > 0 && (
-        <div className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white shadow">
+        <div className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-md bg-red-500 text-xs font-bold text-white shadow">
           {pendingRequestsCount > 99 ? '99+' : pendingRequestsCount}
         </div>
       )}

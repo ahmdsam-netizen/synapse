@@ -379,6 +379,80 @@ async function seedSayem() {
     }
 
     // ----------------------------------------------------------------
+    // 16. Create drops with sparks from Sayem and his connections
+    // ----------------------------------------------------------------
+    // sayemGroupId and communityId are already declared above
+    if (sayemGroupId || communityId) {
+      // Drop from Sayem
+      const dropContent = [
+        "Just open-sourced a reusable React component library! Building with TypeScript and documenting API contracts.",
+        "Working on AI-powered resume parsing - cosine similarity on sentence embeddings is magic!",
+        "My team's distributed WebSocket service now handles 10k+ concurrent users with Redis pub/sub."
+      ];
+
+      const dropRes = await client.query(`
+        INSERT INTO drops (user_id, content, group_id)
+        VALUES ($1, $2, $3)
+        RETURNING id
+      `, [sayemId, dropContent[0], sayemGroupId || communityGroupId]);
+
+      const dropId = dropRes.rows[0].id;
+      console.log(`✓ Sayem authored drop: ${dropContent[0].substring(0, 50)}...`);
+
+      // Spark from direct friends
+      for (let i = 0; i < 2; i++) {
+        const sparkVoter = directFriends[i]?.id;
+        if (!sparkVoter) continue;
+
+        await client.query(`
+          INSERT INTO drop_votes (drop_id, user_id, vote_type, status)
+          VALUES ($1, $2, 'up', 'pending')
+          ON CONFLICT (drop_id, user_id) DO NOTHING
+        `, [dropId, sparkVoter]);
+
+        const voter = await client.query('SELECT name FROM users WHERE id = $1', [sparkVoter]);
+        await client.query(`
+          INSERT INTO notifications (user_id, actor_id, type, drop_id, group_id, message, status)
+          VALUES ($1, $2, $3, $4, $5, $6, 'pending')
+          ON CONFLICT (user_id, actor_id, drop_id, type) DO NOTHING
+        `, [
+          sayemId, sparkVoter, 'drop_spark', dropId,
+          sayemGroupId || communityGroupId,
+          `${voter.rows[0].name} sparked your drop: "${dropContent[0].substring(0, 40)}..."`
+        ]);
+      }
+      console.log('✓ Spikes created from direct friends');
+    }
+
+    // ----------------------------------------------------------------
+    // 17. Seed recommendations for Sayem in Redis
+    // ----------------------------------------------------------------
+    try {
+      const recRes = await client.query(`
+        SELECT e2.friend_id as candidate_id,
+               COUNT(DISTINCT e1.friend_id) as mutual_count
+        FROM connection_edges e1
+        JOIN connection_edges e2 ON e1.friend_id = e2.user_id
+        WHERE e1.user_id = $1
+          AND e2.friend_id <> $1
+          AND NOT EXISTS (SELECT 1 FROM connection_edges ex WHERE ex.user_id = $1 AND ex.friend_id = e2.friend_id)
+        GROUP BY e2.friend_id
+        ORDER BY mutual_count DESC
+        LIMIT 30
+      `, [sayemId]);
+
+      if (recRes.rows.length > 0) {
+        await redis.del(`rec:2nd:${sayemId}`);
+        const args: any[] = [];
+        recRes.rows.forEach((r: any, idx: number) => { args.push(idx + 1, r.candidate_id); });
+        await redis.zadd(`rec:2nd:${sayemId}`, ...(args as [any, ...any[]]));
+        console.log(`Cached ${recRes.rows.length} 2nd-degree recs for Sayem in Redis.`);
+      }
+    } catch {
+      console.log('Redis caching skipped (Postgres fallback will be used).');
+    }
+
+    // ----------------------------------------------------------------
     // 16. Group invite - send Sayem an invite to one of Alex's groups
     // ----------------------------------------------------------------
     const alexRes = await client.query(`SELECT id FROM users WHERE email = 'alex@iitb.ac.in'`);
@@ -439,10 +513,12 @@ async function seedSayem() {
     console.log(`  2nd-degree network visible:  ${secondDegreeRes.rows.length}`);
     console.log(`  Incoming connection requests: ${incomingReqRes.rows.length}`);
     console.log(`  Outgoing connection requests: ${outgoingReqRes.rows.length}`);
-    console.log('  Community owned:             NIT Srinagar Tech Circle');
-    console.log('  Project group owned:         Sayem Open-Source Dev Squad');
+    console.log('  Community created:           NIT Srinagar Tech Circle');
+    console.log('  Group owned:                 Sayem Open-Source Dev Squad');
+    console.log('  Drops authored:              1');
+    console.log('  Drop sparks received:        2');
     console.log('  Incoming join requests:      2');
-    console.log('  Existing groups joined:      3');
+    console.log('  Groups joined:               3');
     console.log('  Outgoing join request:       1');
     console.log('  Group invite received:       1 (from Alex)');
     console.log('=========================================================\n');
